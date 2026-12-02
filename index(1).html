@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FBTI · 粉圈人格测序</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎀</text></svg>" />
+<style>
+  :root{
+    --bg:#fbf3f8;
+    --panel:#ffffff;
+    --text:#2b2230;
+    --muted:#8a7a92;
+    --line:#f0dcea;
+    --soft:#fdeef6;
+    --accent:#e0669b;
+    --accent-strong:#c44a82;
+    --shadow:0 16px 40px rgba(196,74,130,.12);
+    --radius:22px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:radial-gradient(circle at top left,#fff5fa 0,var(--bg) 40%,#f6eefb 100%);
+    color:var(--text);min-height:100vh;
+  }
+  .shell{max-width:920px;margin:0 auto;padding:24px 16px 56px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);}
+
+  /* 首页 */
+  .hero{padding:32px;margin-top:18px;}
+  .eyebrow{display:inline-flex;gap:8px;font-size:12px;color:var(--accent-strong);border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:8px 12px;margin-bottom:16px;}
+  h1,h2,h3,p{margin:0;}
+  .hero h1{font-size:clamp(28px,5vw,46px);line-height:1.1;letter-spacing:-.02em;}
+  .hero .sub{margin-top:14px;color:var(--muted);font-size:15px;line-height:1.8;max-width:680px;}
+  .hero-grid{display:grid;grid-template-columns:1.2fr .9fr;gap:18px;margin-top:24px;}
+  .mini-panel{padding:18px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,#fff,#fdf4f9);}
+  .mini-panel h3{font-size:15px;margin-bottom:10px;}
+  .mini-panel ul{margin:0;padding-left:18px;color:var(--muted);line-height:1.9;font-size:14px;}
+  .hero-actions{margin-top:26px;display:flex;gap:12px;flex-wrap:wrap;}
+
+  .btn-primary,.btn-secondary{border:none;border-radius:14px;padding:13px 22px;font-size:15px;cursor:pointer;transition:.15s;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:var(--accent-strong);}
+  .btn-primary:disabled{background:#e7c9d9;cursor:not-allowed;}
+  .btn-secondary{background:#fff;color:var(--accent-strong);border:1px solid var(--line);}
+  .btn-secondary:hover{background:var(--soft);}
+
+  /* 答题屏 */
+  .screen{display:none;}
+  .screen.active{display:block;}
+  .test-wrap{padding:24px;margin-top:18px;}
+  .topbar{display:flex;align-items:center;gap:14px;margin-bottom:22px;}
+  .progress{flex:1;height:10px;background:var(--soft);border-radius:999px;overflow:hidden;}
+  .progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#b56be0);border-radius:999px;transition:width .25s;}
+  .progress-text{font-size:13px;color:var(--muted);white-space:nowrap;}
+  .question-list{display:flex;flex-direction:column;gap:18px;}
+  .q-card{border:1px solid var(--line);border-radius:18px;padding:18px;background:#fff;}
+  .q-card.enter{animation:fadeIn .28s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .q-badge{font-size:12px;color:var(--accent-strong);background:var(--soft);border-radius:999px;padding:4px 10px;display:inline-block;margin-bottom:10px;}
+  .q-text{font-size:16px;line-height:1.7;margin-bottom:14px;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;transition:.15s;}
+  .option:hover{background:var(--soft);}
+  .option input{accent-color:var(--accent);}
+  .option.selected{border-color:var(--accent);background:var(--soft);}
+  .actions-bottom{margin-top:24px;display:flex;flex-direction:column;gap:14px;}
+  .hint{font-size:13px;color:var(--muted);}
+
+  /* 结果屏 */
+  .result-wrap{padding:26px;margin-top:18px;}
+  .result-top{display:grid;grid-template-columns:.9fr 1.1fr;gap:20px;align-items:center;}
+  .poster-box{border-radius:20px;padding:26px;text-align:center;color:#fff;position:relative;overflow:hidden;}
+  .poster-emoji{font-size:56px;}
+  .poster-caption{margin-top:10px;font-size:15px;opacity:.95;line-height:1.6;}
+  .type-kicker{font-size:12px;color:var(--accent-strong);letter-spacing:.1em;}
+  .type-name{font-size:clamp(24px,4vw,34px);font-weight:700;margin:8px 0;}
+  .match{display:inline-block;font-size:13px;background:var(--soft);color:var(--accent-strong);border-radius:999px;padding:6px 12px;}
+  .type-sub{margin-top:10px;color:var(--muted);font-size:14px;line-height:1.7;}
+  .analysis-box{margin-top:24px;border-top:1px dashed var(--line);padding-top:20px;}
+  .analysis-box h3{font-size:15px;margin-bottom:10px;}
+  .analysis-box p{color:var(--text);line-height:1.9;font-size:14.5px;}
+  .dim-box{margin-top:22px;}
+  .dim-box h3{font-size:15px;margin-bottom:14px;}
+  .dim-list{display:flex;flex-direction:column;gap:14px;}
+  .dim-item-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;}
+  .dim-item-name{color:var(--text);}
+  .dim-item-score{color:var(--muted);}
+  .dim-bar{height:8px;background:var(--soft);border-radius:999px;overflow:hidden;}
+  .dim-bar span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),#b56be0);}
+  .note-box{margin-top:22px;font-size:12.5px;color:var(--muted);line-height:1.7;}
+  .result-actions{margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;}
+
+  @media (max-width:680px){
+    .hero-grid,.result-top{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 首页 -->
+  <section id="intro" class="screen active">
+    <div class="card hero">
+      <div class="eyebrow">✨ 25 题 · 15 种追星人格 · 纯娱乐向</div>
+      <h1>你的粉圈人格，测到第几种？</h1>
+      <p class="sub">本命死忠、安利机器、墙头海王、数据女工……25 道题，从投入、表达、情绪、氪金出力四个维度，给你的追星脑回路做个测序。结果纯属一乐，别拿去当相亲、控评或人生判决书。</p>
+      <div class="hero-grid">
+        <div class="mini-panel">
+          <h3>测试会看什么</h3>
+          <ul>
+            <li>投入与忠诚度：你愿意为本命花多少心思</li>
+            <li>表达欲：爱不爱安利、发帖、拉人入坑</li>
+            <li>情绪浓度：上头程度，会不会尖叫破防</li>
+            <li>氪金出力：花钱、做数据、打榜的意愿</li>
+          </ul>
+        </div>
+        <div class="mini-panel">
+          <h3>怎么玩</h3>
+          <ul>
+            <li>凭第一直觉选，不用纠结标准答案</li>
+            <li>选完才能提交，可返回修改</li>
+            <li>结果页可一键复制文案分享</li>
+          </ul>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button id="startBtn" class="btn-primary">开始测试</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 答题屏 -->
+  <section id="test" class="screen">
+    <div class="card test-wrap">
+      <div class="topbar">
+        <div class="progress"><span id="progressBar"></span></div>
+        <div class="progress-text" id="progressText">1 / 25</div>
+      </div>
+      <div id="questionList" class="question-list"></div>
+      <div class="actions-bottom">
+        <div class="hint" id="testHint">选完自动跳下一题，也可以手动上下切换。</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <button id="prevBtn" class="btn-secondary" disabled>上一题</button>
+          <button id="nextBtn" class="btn-secondary">下一题</button>
+          <button id="backIntroBtn" class="btn-secondary">返回首页</button>
+          <button id="submitBtn" class="btn-primary" disabled>提交并查看结果</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结果屏 -->
+  <section id="result" class="screen">
+    <div class="card result-wrap">
+      <div class="result-top">
+        <div class="poster-box" id="posterBox">
+          <div class="poster-emoji" id="posterEmoji">🐯</div>
+          <div id="posterCaption" class="poster-caption"></div>
+        </div>
+        <div class="type-box">
+          <div class="type-kicker" id="resultModeKicker">你的追星人格</div>
+          <div class="type-name" id="resultTypeName"></div>
+          <div class="match" id="matchBadge"></div>
+          <div class="type-sub" id="resultTypeSub"></div>
+        </div>
+      </div>
+
+      <div class="analysis-box">
+        <h3>人格解读</h3>
+        <p id="resultDesc"></p>
+      </div>
+
+      <div class="dim-box">
+        <h3>四维画像</h3>
+        <div id="dimList" class="dim-list"></div>
+      </div>
+
+      <div class="note-box">
+        本测试纯属娱乐，结果不代表任何真实能力、人品或粉圈地位。追星图的就是开心，怎么舒服怎么来。
+      </div>
+
+      <div class="result-actions">
+        <button id="copyBtn" class="btn-primary">复制结果文案</button>
+        <button id="restartBtn" class="btn-secondary">重新测试</button>
+        <button id="toTopBtn" class="btn-secondary">回到首页</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ============ 可自定义配置区 ============ */
+// 四个维度：D 投入忠诚 / S 表达安利 / E 情绪上头 / M 氪金出力
+const dimensionMeta = {
+  D: { name: '投入忠诚' },
+  S: { name: '表达安利' },
+  E: { name: '情绪上头' },
+  M: { name: '氪金出力' }
+};
+
+// 题库：每个选项 increments 是对四个维度的加减分
+const questions = [
+  {
+    id: 'q1',
+    text: '刷到本命的直拍，你的第一反应是？',
+    options: [
+      { label: '反复看很多遍，存下来慢慢品', inc: { D: 3, E: 2 } },
+      { label: '转发给朋友安利', inc: { S: 3 } },
+      { label: '划过去就忘了', inc: { D: -2, S: -1 } }
+    ]
+  },
+  {
+    id: 'q2',
+    text: '回归期出专辑、周边、小卡，你？',
+    options: [
+      { label: '多版本都想入', inc: { M: 3, D: 2 } },
+      { label: '只买喜欢的小卡', inc: { M: 1 } },
+      { label: '看看物料就行', inc: { M: -2 } }
+    ]
+  },
+  {
+    id: 'q3',
+    text: '看到有人踩你本命，你会？',
+    options: [
+      { label: '直接开麦护着', inc: { E: 3, S: 2, M: 1 } },
+      { label: '不爽，但默默划走', inc: { E: 1 } },
+      { label: '无所谓', inc: { E: -2 } }
+    ]
+  },
+  {
+    id: 'q4',
+    text: '在追星社群里，你的状态是？',
+    options: [
+      { label: '活跃发言带节奏', inc: { S: 3 } },
+      { label: '潜水，偶尔冒泡', inc: { S: -1 } },
+      { label: '不加群，独自追', inc: { S: -3 } }
+    ]
+  },
+  {
+    id: 'q5',
+    text: '新物料刚发布，你？',
+    options: [
+      { label: '第一时间刷，细看细节', inc: { D: 2, E: 2 } },
+      { label: '有空再看', inc: { D: -1 } },
+      { label: '想起来才翻', inc: { D: -2 } }
+    ]
+  },
+  {
+    id: 'q6',
+    text: '你对本命的忠诚度大概是？',
+    options: [
+      { label: '只认这一个', inc: { D: 3, M: 1 } },
+      { label: '主推，也好感别家', inc: { D: 0 } },
+      { label: '墙头很多', inc: { D: -3 } }
+    ]
+  },
+  {
+    id: 'q7',
+    text: '看到偶像帅气或感人的瞬间？',
+    options: [
+      { label: '尖叫，回味很久', inc: { E: 3 } },
+      { label: '心里开心，表面平静', inc: { E: 1 } },
+      { label: '比较淡定', inc: { E: -2 } }
+    ]
+  },
+  {
+    id: 'q8',
+    text: '刷数据、做任务、打榜这类事？',
+    options: [
+      { label: '每天坚持做', inc: { M: 3, D: 1 } },
+      { label: '有空帮一下', inc: { M: 1 } },
+      { label: '懒得动', inc: { M: -2 } }
+    ]
+  },
+  {
+    id: 'q9',
+    text: '朋友问起你追的星，你？',
+    options: [
+      { label: '使劲安利，想拉入坑', inc: { S: 3, E: 1 } },
+      { label: '简单说两句', inc: { S: 0 } },
+      { label: '懒得解释', inc: { S: -2 } }
+    ]
+  },
+  {
+    id: 'q10',
+    text: '生活费在追星上的分配？',
+    options: [
+      { label: '舍得花', inc: { M: 3 } },
+      { label: '精打细算', inc: { M: 1 } },
+      { label: '基本不花', inc: { M: -3 } }
+    ]
+  },
+  {
+    id: 'q11',
+    text: '你入坑本命多久了？',
+    options: [
+      { label: '很久，低谷也没走', inc: { D: 3 } },
+      { label: '几个月到一年', inc: { D: 1 } },
+      { label: '刚入坑', inc: { D: -1 } }
+    ]
+  },
+  {
+    id: 'q12',
+    text: '现实生活和追星，你怎么平衡？',
+    options: [
+      { label: '重要，但不耽误正事', inc: { D: 1 } },
+      { label: '偶尔上头，耽误点事', inc: { E: 1 } },
+      { label: '随便看看', inc: { D: -1, E: -1 } }
+    ]
+  },
+  {
+    id: 'q13',
+    text: '翻考古旧物料这件事？',
+    options: [
+      { label: '会补完早年的', inc: { D: 2, E: 1 } },
+      { label: '碰到才看', inc: { D: 0 } },
+      { label: '只看最新的', inc: { D: -2 } }
+    ]
+  },
+  {
+    id: 'q14',
+    text: '演唱会、签售这类线下活动？',
+    options: [
+      { label: '有空就冲现场', inc: { D: 2, E: 2, M: 1 } },
+      { label: '看预算和距离', inc: { M: 0 } },
+      { label: '线上看看就够', inc: { D: -1, E: -1 } }
+    ]
+  },
+  {
+    id: 'q15',
+    text: '粉丝群或超话里出现争论？',
+    options: [
+      { label: '站队参与讨论', inc: { S: 2, E: 2 } },
+      { label: '围观，不表态', inc: { S: -1 } },
+      { label: '直接屏蔽', inc: { S: -2, E: -1 } }
+    ]
+  },
+  {
+    id: 'q16',
+    text: '收集周边（小卡、海报、立牌）？',
+    options: [
+      { label: '越攒越多，专门收纳', inc: { M: 2, D: 2 } },
+      { label: '留几件喜欢的', inc: { M: 0 } },
+      { label: '不留实物', inc: { M: -2 } }
+    ]
+  },
+  {
+    id: 'q17',
+    text: '刷到本命的黑料或争议传闻？',
+    options: [
+      { label: '先找澄清，相信本命', inc: { D: 2, E: 1 } },
+      { label: '半信半疑观望', inc: { E: 0 } },
+      { label: '考虑要不要退坑', inc: { D: -2, E: -1 } }
+    ]
+  },
+  {
+    id: 'q18',
+    text: '给偶像产粮（剪视频、做图、写文案）？',
+    options: [
+      { label: '自己剪视频做图', inc: { S: 2, D: 1 } },
+      { label: '顶多转发支持', inc: { S: 0 } },
+      { label: '从没想过自己做', inc: { S: -2 } }
+    ]
+  },
+  {
+    id: 'q19',
+    text: '在网上碰到同担，你？',
+    options: [
+      { label: '主动搭话交朋友', inc: { S: 2 } },
+      { label: '点个赞', inc: { S: 0 } },
+      { label: '互不打扰', inc: { S: -1 } }
+    ]
+  },
+  {
+    id: 'q20',
+    text: '情绪上头的时候，你一般会？',
+    options: [
+      { label: '反复刷到很晚', inc: { E: 2, D: 1 } },
+      { label: '开心一下就过', inc: { E: 0 } },
+      { label: '很难被打动', inc: { E: -2 } }
+    ]
+  },
+  {
+    id: 'q21',
+    text: '看到偶像的代言或联名？',
+    options: [
+      { label: '想入手支持', inc: { M: 2, E: 1 } },
+      { label: '需要才买', inc: { M: 0 } },
+      { label: '不为代言花钱', inc: { M: -2 } }
+    ]
+  },
+  {
+    id: 'q22',
+    text: '你对本命的了解程度？',
+    options: [
+      { label: '细节都清楚', inc: { D: 2 } },
+      { label: '知道大概', inc: { D: 0 } },
+      { label: '只记得脸', inc: { D: -2 } }
+    ]
+  },
+  {
+    id: 'q23',
+    text: '刷到新艺人或新团，你？',
+    options: [
+      { label: '短暂好感，本命不变', inc: { S: 1, D: -1 } },
+      { label: '欣赏一下划走', inc: { D: 0 } },
+      { label: '不容易被吸引', inc: { D: 1 } }
+    ]
+  },
+  {
+    id: 'q24',
+    text: '应援、生日集资、公益这类项目？',
+    options: [
+      { label: '参与并跟进', inc: { M: 2, S: 1 } },
+      { label: '量力出一点', inc: { M: 0 } },
+      { label: '不参与', inc: { M: -2 } }
+    ]
+  },
+  {
+    id: 'q25',
+    text: '追完一个回归或一场舞台？',
+    options: [
+      { label: '反复回味，等下次', inc: { E: 2, D: 1 } },
+      { label: '满足翻篇', inc: { E: 0 } },
+      { label: '热情很快退了', inc: { E: -1, D: -1 } }
+    ]
+  }
+];
+
+// 15 个结局：vector 是四维目标分（0-100），color 是海报配色
+const TYPES = [
+  {
+    code: 'TRUE', cn: '焊死在坑底', emoji: '🐯', color: 'linear-gradient(135deg,#e0669b,#b56be0)',
+    intro: '别人是路过，我是落户。',
+    vector: { D: 92, S: 50, E: 86, M: 82 },
+    desc: '你是粉圈里最稳的那批人：认准一个就死心塌地，经历过回归空窗、争议低谷也没跑路。你不一定话最多，但忠诚度拉满，该出力出钱时从不含糊。对你来说，追星不是凑热闹，而是一种长期的陪伴式选择——本命安好，你就安心。'
+  },
+  {
+    code: 'PROMO', cn: '按头安利官', emoji: '📣', color: 'linear-gradient(135deg,#ff9a76,#e0669b)',
+    intro: '我追星可以，你不追不行。',
+    vector: { D: 68, S: 95, E: 70, M: 42 },
+    desc: '你是行走的安利广播站，看到好东西就忍不住分享，恨不得按头让全世界入坑。文案、截图、名场面张口就来，朋友列表里被你成功种草的人能排成长队。你的快乐很大一部分来自“把喜欢的人推给更多人看见”，是粉圈里的自来水天花板。'
+  },
+  {
+    code: 'CASUAL', cn: '电子榨菜观众', emoji: '🌿', color: 'linear-gradient(135deg,#7fc9a8,#5aa7c9)',
+    intro: '喜欢可以，上心不行。',
+    vector: { D: 24, S: 20, E: 34, M: 18 },
+    desc: '你追星主打一个轻松自在：物料看看，消息刷刷，不打榜不控评，也很少为谁破防。你不会投入太多时间和金钱，但看到好看的舞台、好听的歌还是会真心夸一句。对你来说，偶像是生活里的点缀，而不是重心——这种松弛感其实挺难得。'
+  },
+  {
+    code: 'STAN', cn: '榜一守夜人', emoji: '📊', color: 'linear-gradient(135deg,#5a8de0,#7fc9c9)',
+    intro: '我不冲谁冲，数据不能塌。',
+    vector: { D: 80, S: 58, E: 52, M: 78 },
+    desc: '你是那种默默把事做完的实干型粉丝：刷播放、做任务、控评、凑销量，能出力的地方你都愿意顶上。情绪不一定外放，但责任心很强，看到数据下滑会比谁都急。你相信“喜欢就要用行动支持”，是很多偶像背后那些不起眼却很关键的力量。'
+  },
+  {
+    code: 'VISUAL', cn: '颜值诈骗受害者', emoji: '🖼️', color: 'linear-gradient(135deg,#c9a0e0,#e0669b)',
+    intro: '脑子可以不看，脸必须先嗑。',
+    vector: { D: 36, S: 50, E: 76, M: 28 },
+    desc: '你追星的第一生产力是颜值：一张路透、一个直拍眼神就能让你反复存档。你会为美颜尖叫、为氛围感心动，嘴上喊着“杀我”，但真要花钱出力时又会冷静下来。你的上头来得快、画面感极强，属于纯纯的视觉系观众。'
+  },
+  {
+    code: 'SOCIAL', cn: '粉圈社交悍匪', emoji: '🎤', color: 'linear-gradient(135deg,#f0b45a,#e0669b)',
+    intro: '到哪都能认亲，话题从不冷场。',
+    vector: { D: 52, S: 90, E: 60, M: 38 },
+    desc: '你追星很大一部分乐趣来自社交：进群、聊梗、认亲、互赞，在哪都能快速聊成一片。你熟悉各种梗和圈层黑话，评论区经常是你的主场。比起独自蹲物料，你更喜欢和同好一起上头，是粉圈里自带亲和力的社交连接者。'
+  },
+  {
+    code: 'QUIET', cn: '隐身式死忠', emoji: '🤫', color: 'linear-gradient(135deg,#6a7a92,#5aa7c9)',
+    intro: '我不说，但我从没走。',
+    vector: { D: 86, S: 14, E: 70, M: 58 },
+    desc: '你是安静但专一的类型：不混群、不爱发帖、很少在评论区说话，却默默关注了很久。你的喜欢藏在心里，物料照蹲、专辑照买，但从不刻意让别人知道。别人以为你很淡，其实你只是把热情留给了自己和本命，属于典型的“安静死忠”。'
+  },
+  {
+    code: 'MULTI', cn: '花心海王粉', emoji: '🎠', color: 'linear-gradient(135deg,#7fc9a8,#7fc9c9)',
+    intro: '本命轮流当，下个更耐看。',
+    vector: { D: 38, S: 54, E: 48, M: 34 },
+    desc: '你博爱又花心，墙头一茬接一茬：今天为这个上头，明天被那个圈粉，手机相册里躺着好几个本命候选。你不太执着于“唯粉”身份，享受的是不断发现新鲜魅力的过程。不恋战、不绑架自己，追星对你来说就是一场轻松的巡回欣赏。'
+  },
+  {
+    code: 'BOSS', cn: '粉圈大总管', emoji: '🧭', color: 'linear-gradient(135deg,#4d6a53,#6c8d71)',
+    intro: '乱局我来收，节奏我来带。',
+    vector: { D: 84, S: 72, E: 55, M: 70 },
+    desc: '你天生带组织感：看得清粉圈动态，愿意牵头做事，从整理物料到组织应援都能扛起来。你既有忠诚度，又懂表达和协调，遇到乱局不会只情绪化输出，而是想办法把事情理顺。在粉圈里，你是那种让人安心、愿意跟着走的核心型角色。'
+  },
+  {
+    code: 'DRAMA', cn: '内心戏影后', emoji: '🎭', color: 'linear-gradient(135deg,#e0669b,#c95bb0)',
+    intro: '一个眼神，我能演完一整部剧。',
+    vector: { D: 40, S: 62, E: 92, M: 30 },
+    desc: '你是情绪浓度很高的观众：一个眼神能脑补一整部剧，一条动态能在心里演好几幕。你敏感、投入、容易共情，快乐和破防都来得很强烈。你不一定最舍得花钱，但追星带给你的情绪体验远比别人饱满，属于把氛围感拉满的浪漫型粉丝。'
+  },
+  {
+    code: 'HOARD', cn: '吃谷仓鼠', emoji: '📦', color: 'linear-gradient(135deg,#b56be0,#7f6bc9)',
+    intro: '饭可以不吃，周边不能不收。',
+    vector: { D: 70, S: 30, E: 64, M: 88 },
+    desc: '你是实打实的实物党：小卡、海报、立牌、专辑、联名周边，看到喜欢的就想收进柜子慢慢赏。你享受拥有和整理的过程，藏品就是你追星热情的物证。你表达欲不一定强，但在“支持”这件事上出手大方，是商家眼里最认产品质感的那类粉丝。'
+  },
+  {
+    code: 'ARCH', cn: '史料挖掘机', emoji: '🔍', color: 'linear-gradient(135deg,#5aa7c9,#6a7a92)',
+    intro: '他的过去，我比经纪人还熟。',
+    vector: { D: 64, S: 22, E: 44, M: 36 },
+    desc: '你喜欢顺着时间线往上挖：出道前、旧直播、早期舞台、被遗忘的花絮，别人刷不到的物料你能翻出来。你更看重一个人的完整轨迹和成长脉络，而不只是当下的光环。你话不多、投入偏安静，但对本命的了解往往比很多人都深，是粉圈里的“史料型粉丝”。'
+  },
+  {
+    code: 'FIELD', cn: '现场赴约人', emoji: '🎫', color: 'linear-gradient(135deg,#f08a5a,#e0669b)',
+    intro: '线上不够过瘾，必须见到本人。',
+    vector: { D: 74, S: 66, E: 72, M: 64 },
+    desc: '你追星最爱面对面：演唱会、签售、线下行程，只要条件允许就愿意跑一趟。你享受现场的氛围、同好聚集的热闹，以及亲眼见到本人的那一刻。你既愿意投入精力，也乐于和身边同好分享，是那种把“线上喜欢”兑现成“线下奔赴”的行动派。'
+  },
+  {
+    code: 'MOOD', cn: '三分钟热乎粉', emoji: '🍵', color: 'linear-gradient(135deg,#9fc9a8,#b8c9a0)',
+    intro: '想到才上头，感动记很久。',
+    vector: { D: 30, S: 40, E: 58, M: 24 },
+    desc: '你没有固定的追更节奏，全凭心情和缘分刷到：某段时间很上头，过一阵又安静下来，看到戳人的内容还是会心软。你不混圈、不打榜、不囤货，但心里一直给本命留着位置。你的喜欢温温的、不刺眼，属于随缘又长情的陪伴型观众。'
+  },
+  {
+    code: 'CRITIC', cn: '人间清醒粉', emoji: '🧐', color: 'linear-gradient(135deg,#5f6b7a,#8a97a8)',
+    intro: '喜欢归喜欢，滤镜不焊死。',
+    vector: { D: 56, S: 34, E: 30, M: 40 },
+    desc: '你追星很克制：会欣赏作品和舞台，但不容易被情绪带着走，习惯冷静分析作品、人设和舆论。你不会无脑护短，也不会轻易被传闻左右，看待偶像更像观察一个公众人物。你的热情藏在理性背后，喜欢得有分寸、有自己的判断，是粉圈里少见的清醒型观众。'
+  }
+];
+
+/* ============ 逻辑区 ============ */
+const dimOrder = ['D', 'S', 'E', 'M'];
+const app = { answers: {}, shuffledQuestions: [], currentIndex: 0, locking: false };
+
+const screens = {
+  intro: document.getElementById('intro'),
+  test: document.getElementById('test'),
+  result: document.getElementById('result')
+};
+const questionList = document.getElementById('questionList');
+const progressBar = document.getElementById('progressBar');
+const progressText = document.getElementById('progressText');
+const submitBtn = document.getElementById('submitBtn');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const testHint = document.getElementById('testHint');
+
+function showScreen(name){
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function renderCurrentQuestion(){
+  const total = app.shuffledQuestions.length;
+  const qi = app.currentIndex;
+  const q = app.shuffledQuestions[qi];
+  questionList.innerHTML = '';
+  const card = document.createElement('article');
+  card.className = 'q-card enter';
+  const opts = q.options.map((opt, oi) => {
+    const code = ['A','B','C'][oi];
+    const checked = app.answers[q.id] === oi ? 'checked' : '';
+    const cls = app.answers[q.id] === oi ? 'option selected' : 'option';
+    return `<label class="${cls}">
+      <input type="radio" name="${q.id}" value="${oi}" ${checked} />
+      <span><b>${code}.</b> ${opt.label}</span>
+    </label>`;
+  }).join('');
+  card.innerHTML = `
+    <div class="q-badge">第 ${qi + 1} / ${total} 题</div>
+    <div class="q-text">${q.text}</div>
+    <div class="options">${opts}</div>`;
+  card.querySelectorAll('input').forEach(input => {
+    input.addEventListener('change', e => {
+      if(app.locking) return;
+      app.answers[q.id] = Number(e.target.value);
+      card.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+      e.target.closest('.option').classList.add('selected');
+      updateProgress();
+      // 选完短暂高亮后自动跳下一题；最后一题停住等提交
+      app.locking = true;
+      setTimeout(() => {
+        app.locking = false;
+        if(app.currentIndex < total - 1){
+          app.currentIndex++;
+          renderCurrentQuestion();
+        }
+      }, 320);
+    });
+  });
+  questionList.appendChild(card);
+  updateProgress();
+}
+
+function goPrev(){
+  if(app.currentIndex > 0){
+    app.currentIndex--;
+    renderCurrentQuestion();
+  }
+}
+
+function goNext(){
+  const total = app.shuffledQuestions.length;
+  if(app.currentIndex < total - 1){
+    app.currentIndex++;
+    renderCurrentQuestion();
+  }
+}
+
+function updateProgress(){
+  const total = app.shuffledQuestions.length;
+  const done = app.shuffledQuestions.filter(q => app.answers[q.id] !== undefined).length;
+  progressBar.style.width = (total ? done / total * 100 : 0) + '%';
+  progressText.textContent = `${app.currentIndex + 1} / ${total}`;
+  prevBtn.disabled = app.currentIndex === 0;
+  nextBtn.disabled = app.currentIndex === total - 1;
+  const complete = done === total;
+  submitBtn.disabled = !complete;
+  testHint.textContent = complete ? '全部选完啦，可以提交查看结果。' : '选完自动跳下一题，也可以手动上下切换。';
+}
+
+function computeScores(){
+  const raw = { D: 0, S: 0, E: 0, M: 0 };
+  questions.forEach(q => {
+    const oi = app.answers[q.id];
+    if(oi === undefined) return;
+    const inc = q.options[oi].inc || {};
+    dimOrder.forEach(d => { raw[d] += inc[d] || 0; });
+  });
+  // 中心化映射到 0-100
+  const score = {};
+  dimOrder.forEach(d => {
+    score[d] = Math.max(0, Math.min(100, Math.round(50 + raw[d] * 4)));
+  });
+  return { raw, score };
+}
+
+function computeResult(){
+  const { score } = computeScores();
+  const ranked = TYPES.map(type => {
+    let distance = 0;
+    dimOrder.forEach(d => { distance += Math.abs(score[d] - type.vector[d]); });
+    const similarity = Math.max(0, Math.round((1 - distance / 400) * 100));
+    return { ...type, distance, similarity };
+  }).sort((a, b) => a.distance - b.distance || b.similarity - a.similarity);
+  return { score, best: ranked[0], ranked };
+}
+
+function renderResult(){
+  const { score, best } = computeResult();
+  document.getElementById('resultModeKicker').textContent = '你的追星人格';
+  document.getElementById('resultTypeName').textContent = `${best.code} · ${best.cn}`;
+  document.getElementById('matchBadge').textContent = `匹配度 ${best.similarity}%`;
+  document.getElementById('resultTypeSub').textContent = best.intro;
+  document.getElementById('resultDesc').textContent = best.desc;
+  const posterBox = document.getElementById('posterBox');
+  posterBox.style.background = best.color;
+  document.getElementById('posterEmoji').textContent = best.emoji;
+  document.getElementById('posterCaption').textContent = best.intro;
+
+  const dimList = document.getElementById('dimList');
+  dimList.innerHTML = dimOrder.map(d => `
+    <div class="dim-item">
+      <div class="dim-item-top">
+        <div class="dim-item-name">${dimensionMeta[d].name}</div>
+        <div class="dim-item-score">${score[d]} / 100</div>
+      </div>
+      <div class="dim-bar"><span style="width:${score[d]}%"></span></div>
+    </div>`).join('');
+
+  app.currentResult = best;
+  app.currentScore = score;
+  showScreen('result');
+}
+
+function startTest(){
+  app.answers = {};
+  app.currentIndex = 0;
+  app.locking = false;
+  app.shuffledQuestions = shuffle(questions);
+  renderCurrentQuestion();
+  updateProgress();
+  showScreen('test');
+}
+
+function shareText(){
+  const t = app.currentResult;
+  const s = app.currentScore;
+  return `【FBTI 粉圈人格测序】我测出了「${t.code} · ${t.cn}」${t.emoji}，匹配度 ${t.similarity}%！\n一句话：${t.intro}\n四维：投入忠诚 ${s.D} · 表达安利 ${s.S} · 情绪上头 ${s.E} · 氪金出力 ${s.M}\n快来测测你是哪种追星生物～`;
+}
+
+document.getElementById('startBtn').addEventListener('click', startTest);
+document.getElementById('prevBtn').addEventListener('click', goPrev);
+document.getElementById('nextBtn').addEventListener('click', goNext);
+document.getElementById('backIntroBtn').addEventListener('click', () => showScreen('intro'));
+document.getElementById('submitBtn').addEventListener('click', renderResult);
+document.getElementById('restartBtn').addEventListener('click', startTest);
+document.getElementById('toTopBtn').addEventListener('click', () => showScreen('intro'));
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const text = shareText();
+  try {
+    await navigator.clipboard.writeText(text);
+    document.getElementById('copyBtn').textContent = '已复制！';
+    setTimeout(() => document.getElementById('copyBtn').textContent = '复制结果文案', 1500);
+  } catch(e){
+    prompt('复制这段文案分享吧：', text);
+  }
+});
+</script>
+</body>
+</html>
